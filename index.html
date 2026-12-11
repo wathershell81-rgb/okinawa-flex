@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>沖繩行程彈性切換器</title>
+<title>家庭旅行行程彈性切換器（沖繩示範）</title>
 <style>
 :root{--ink:#1d2a36;--ink2:#566370;--line:#dfe5ea;--bg:#f6f8fa;--blue:#0f5c8c;--sky:#e6f1f8;--red:#b3261e;--redbg:#fdecea;--green:#1e6b3a;--greenbg:#e7f4ec;--amber:#8a5a00;--amberbg:#fff4dc}
 *{box-sizing:border-box}
@@ -50,13 +50,25 @@ ol.tl{list-style:none;margin:0;padding:0}
 .changed{font-size:13px;color:var(--amber);font-weight:600}
 .reset{display:flex;gap:8px;flex-wrap:wrap}
 .reset button{flex:1 1 140px;min-height:48px;font:inherit;font-size:16px;border:1px solid var(--line);background:#fff;border-radius:10px;cursor:pointer;color:var(--ink)}
+.mem{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.mem label{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:17px;cursor:pointer}
+.mem label:has(input:checked){border:2px solid var(--blue);background:var(--sky);font-weight:700}
+.mem input{width:22px;height:22px;flex:none;accent-color:var(--blue)}
+.care{margin-top:6px;padding:6px 10px;border-radius:8px;background:var(--amberbg);color:var(--amber);font-size:14px}
+.care.lunch{background:var(--redbg);color:var(--red);font-weight:600}
 .foot{font-size:13px;color:var(--ink2);margin-top:10px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>沖繩行程彈性切換器</h1>
-  <p class="sub">同行有長輩與孕婦的自駕四日（示範資料）。遇到晚起、下雨、有人累了，選一下就知道今天要砍哪裡、幾點出門、來不來得及。開車時間一律以理論 × 1.5 計算。</p>
+  <h1>家庭旅行行程彈性切換器</h1>
+  <p class="sub">全家出門，老老小小都照顧到。先勾同行成員，再選今天的狀況，就知道要砍哪裡、哪裡要多休息、幾點出門、來不來得及。示範資料：沖繩自駕四日；開車時間一律以理論 × 1.5 計算。</p>
+
+  <section class="card">
+    <h2>同行成員</h2>
+    <p class="lbl">勾選這次一起出門的人（可複選）。會自動在長程車加休息、提醒午餐太晚、標出要注意的點。</p>
+    <div class="mem" id="mem" role="group" aria-label="同行成員"></div>
+  </section>
 
   <nav class="days" id="days" aria-label="選擇日期"></nav>
 
@@ -90,20 +102,23 @@ ol.tl{list-style:none;margin:0;padding:0}
 // late/rain/tired：'cut' 砍掉；rain 也可給 alt 替代點；bypass：此點被砍時，上一點直開到下一點的理論分鐘
 const DAYS=[
  {id:'d1',tab:'3/8',wd:'一',title:'3/8（一）抵達、瀨長島、萬座毛',start:'11:30',deadline:'18:35',deadlineLabel:'日落前到飯店',
-  notes:{late:'晚起或取車排太久：萬座毛移到 3/10 退房後順路去。',rain:'下雨或風大：萬座毛斷崖濕滑，直接放掉。',tired:'有人累了：瀨長島吃完直接開去飯店，長程車中途休息 15 分。'},
+  notes:{late:'晚起或取車排太久：萬座毛移到 3/10 退房後順路去。',rain:'下雨或風大：萬座毛斷崖濕滑，直接放掉。',tired:'有人累了：瀨長島吃完直接開去飯店。'},
   stops:[
    {id:'s1',name:'租車營業所取車',meta:'接駁車到營業所、辦手續',drive:0,dwell:45,lock:true},
-   {id:'s2',name:'瀨長島 Umikaji Terrace 午餐',meta:'機場旁的海邊商店街，有座位',drive:13,dwell:90},
-   {id:'s3',name:'萬座毛',meta:'珊瑚礁斷崖，平坦步道一圈 20 分',drive:70,dwell:45,late:'cut',rain:'cut',tired:'cut',bypass:75},
+   {id:'s2',name:'瀨長島 Umikaji Terrace 午餐',meta:'機場旁的海邊商店街，有座位',drive:13,dwell:90,lunch:true,
+    care:[[['wheel'],'店家分上下好幾層、有階梯：推車和輪椅留在最下層靠停車場的店']]},
+   {id:'s3',name:'萬座毛',meta:'珊瑚礁斷崖，平坦步道一圈 20 分',drive:70,dwell:45,late:'cut',rain:'cut',tired:'cut',bypass:75,
+    care:[[['child'],'斷崖沒有高圍欄，幼兒全程牽手'],[['elder','preg'],'崖邊風很強，走步道內側，不要靠近崖邊拍照']]},
    {id:'s4',name:'恩納村飯店入住',meta:'晚餐在飯店',drive:10,dwell:0,lock:true}
   ]},
  {id:'d2',tab:'3/9',wd:'二',title:'3/9（二）美麗海水族館、古宇利島',start:'08:45',deadline:'18:35',deadlineLabel:'日落前回到飯店',
   lateOrder:['s1','s3','s2','s4','s5'],
-  notes:{late:'晚起：到水族館先吃午餐再參觀，古宇利海洋塔放掉，直接回飯店。',rain:'下雨：水族館是室內照去；古宇利海洋塔改去名護鳳梨園（園內坐車）。',tired:'有人累了：吃完午餐就回飯店，長程車中途休息 15 分。'},
+  notes:{late:'晚起：到水族館先吃午餐再參觀，古宇利海洋塔放掉，直接回飯店。',rain:'下雨：水族館是室內照去；古宇利海洋塔改去名護鳳梨園（園內坐車）。',tired:'有人累了：吃完午餐就回飯店。'},
   stops:[
    {id:'s1',name:'恩納村飯店出發',meta:'先上廁所',drive:0,dwell:0,lock:true},
-   {id:'s2',name:'沖繩美麗海水族館',meta:'全室內、有電梯；P7 停車場可借輪椅',drive:65,dwell:140,lateDrive:0},
-   {id:'s3',name:'午餐',meta:'水族館內咖啡廳或園內餐廳',drive:0,dwell:50,lateDrive:65},
+   {id:'s2',name:'沖繩美麗海水族館',meta:'全室內、有電梯',drive:65,dwell:140,lateDrive:0,
+    care:[[['wheel','elder'],'停 P7 北門停車場：1 樓可借輪椅（含電動），免費、先到先借'],[['child','preg','elder'],'黑潮之海大水槽前有座位，累了就坐著看']]},
+   {id:'s3',name:'午餐',meta:'水族館內咖啡廳或園內餐廳',drive:0,dwell:50,lateDrive:65,lunch:true},
    {id:'s4',name:'古宇利海洋塔',meta:'坐自動導覽車上觀景塔，不用爬',drive:25,dwell:75,late:'cut',tired:'cut',bypass:65,
     alt:{name:'名護鳳梨園',meta:'雨天替代：園內坐自動駕駛車，多為室內',drive:30,dwell:60}},
    {id:'s5',name:'回恩納村飯店',meta:'晚餐外帶或飯店內',drive:60,dwell:0,lock:true}
@@ -112,7 +127,8 @@ const DAYS=[
   notes:{late:'晚起：美國村放掉，直接去博物館（17:30 最後入館）。',rain:'下雨：美國村改去室內大型商場，博物館照去。',tired:'有人累了：博物館放掉，逛完美國村直接入住。'},
   stops:[
    {id:'s1',name:'恩納村飯店退房',meta:'早上睡飽、泡泳池',drive:0,dwell:0,lock:true},
-   {id:'s2',name:'北谷 美濱美國村',meta:'平坦海邊購物區，含午餐',drive:40,dwell:120,late:'cut',bypass:55,
+   {id:'s2',name:'北谷 美濱美國村',meta:'平坦海邊購物區，含午餐',drive:40,dwell:120,late:'cut',bypass:55,lunch:true,
+    care:[[['child','elder','preg'],'海邊步道沒有遮陽，帶帽子和水']],
     alt:{name:'永旺夢樂城沖繩來客夢',meta:'雨天替代：室內大型商場，含午餐',drive:35,dwell:120}},
    {id:'s3',name:'沖繩縣立博物館・美術館',meta:'全室內、有座椅；週一休館',drive:30,dwell:100,tired:'cut',bypass:30},
    {id:'s4',name:'那霸新都心飯店入住',meta:'晚餐在附近商場',drive:5,dwell:0,lock:true}
@@ -121,17 +137,20 @@ const DAYS=[
   notes:{late:'晚起：首里城正殿是 09:30 預約時段，晚起會錯過，先上預約網站改時段；採買放掉。',rain:'下雨：首里城照去，外圍石階濕滑要走慢。',tired:'有人累了：採買放掉，吃完午餐直接還車。'},
   stops:[
    {id:'s1',name:'那霸飯店退房',meta:'行李放車上',drive:0,dwell:0,lock:true},
-   {id:'s2',name:'首里城公園（正殿預約 09:30）',meta:'上坡與石階，慢慢走',drive:15,dwell:120,lock:true},
-   {id:'s3',name:'午餐：沖繩麵',meta:'首里周邊、可停車的店',drive:5,dwell:60},
+   {id:'s2',name:'首里城公園（正殿預約 09:30）',meta:'城門一路往上到正殿',drive:15,dwell:120,lock:true,
+    care:[[['wheel'],'坡道與石階多，推車輪椅很吃力；入口的首里杜館可問有沒有少階梯的路線'],[['elder','preg'],'上坡與石階多，在每道城門前的平台坐下休息，不要趕']]},
+   {id:'s3',name:'午餐：沖繩麵',meta:'首里周邊、可停車的店',drive:5,dwell:60,lunch:true},
    {id:'s4',name:'機場附近最後採買',meta:'室內 outlet／超市',drive:25,dwell:75,late:'cut',tired:'cut',bypass:25},
    {id:'s5',name:'加油、還車',meta:'之後坐接駁車到機場',drive:5,dwell:30,lock:true}
   ]}
 ];
+const MEM=[['elder','長輩'],['preg','孕婦'],['child','幼兒'],['wheel','推車／輪椅']];
+const CARE=['elder','preg','child'];
 const SCEN=[['normal','正常'],['late','晚起 2 小時'],['rain','下雨'],['tired','有人累了']];
 const KEY='okinawa-flex-v1';
 const MAXD=600;
 
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')return{day:DAYS.some(d=>d.id===s.day)?s.day:'d1',scen:s.scen&&typeof s.scen==='object'?s.scen:{},dwell:s.dwell&&typeof s.dwell==='object'?s.dwell:{}}}catch(e){}return{day:'d1',scen:{},dwell:{}}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')return{day:DAYS.some(d=>d.id===s.day)?s.day:'d1',scen:s.scen&&typeof s.scen==='object'?s.scen:{},dwell:s.dwell&&typeof s.dwell==='object'?s.dwell:{},members:Array.isArray(s.members)?s.members.filter(m=>MEM.some(x=>x[0]===m)):[]}}catch(e){}return{day:'d1',scen:{},dwell:{},members:[]}}
 let st=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 
@@ -146,6 +165,7 @@ function plan(d){
   const sc=st.scen[d.id]||'normal';
   let t=toMin(d.start)+(sc==='late'?120:0), pendingBypass=null, driveTotal=0;
   const out=[];
+  const needRest=st.members.some(m=>CARE.includes(m));
   const list=sc==='late'&&d.lateOrder?d.lateOrder.map(id=>d.stops.find(x=>x.id===id)):d.stops;
   list.forEach((s,i)=>{
     let cur=s, swapped=false;
@@ -154,28 +174,29 @@ function plan(d){
     if(cut){out.push({s,cut:true});if(pendingBypass===null)pendingBypass=s.bypass;return}
     const byp=pendingBypass!==null;let theo=byp?pendingBypass:(sc==='late'&&cur.lateDrive!==undefined?cur.lateDrive:cur.drive); pendingBypass=null;
     let rest=0;
-    if(theo>0){const r=real(theo);if(sc==='tired'&&r>60)rest=15;t+=r+rest;driveTotal+=r;out.push({drive:true,theo,real:r,rest,bypassed:byp})}
+    if(theo>0){const r=real(theo);if(needRest&&r>60)rest=15;t+=r+rest;driveTotal+=r;out.push({drive:true,theo,real:r,rest,bypassed:byp})}
     const dw=dwellOf(d,cur,cur.id);
     out.push({s:cur,orig:s,swapped,arrive:t,dwell:dw,key:cur.id,changed:dw!==cur.dwell});
     t+=dw;
   });
   const last=[...out].reverse().find(x=>x.s&&!x.cut);
-  return {sc,out,depart:toMin(d.start)+(sc==='late'?120:0),arriveLast:last?last.arrive:t,driveTotal};
+  return {sc,out,depart:toMin(d.start)+(sc==='late'?120:0),finishLast:last?last.arrive+last.dwell:t,lastName:last?last.s.name:'',driveTotal};
 }
 
 function render(){
   const d=DAYS.find(x=>x.id===st.day)||DAYS[0];
   document.getElementById('days').innerHTML=DAYS.map(x=>`<button type="button" data-day="${x.id}" aria-pressed="${x.id===d.id}"><b>${x.tab}</b>週${x.wd}</button>`).join('');
+  document.getElementById('mem').innerHTML=MEM.map(([k,v])=>`<label><input type="checkbox" data-mem="${k}"${st.members.includes(k)?' checked':''}>${v}</label>`).join('');
   document.getElementById('dayTitle').textContent=d.title;
   const p=plan(d);
   document.getElementById('scen').innerHTML=SCEN.map(([k,v])=>`<button type="button" data-scen="${k}" aria-pressed="${k===p.sc}">${v}</button>`).join('');
   const note=document.getElementById('scenNote');
   if(p.sc!=='normal'&&d.notes[p.sc]){note.hidden=false;note.textContent=d.notes[p.sc]}else note.hidden=true;
-  const dl=toMin(d.deadline), over=p.arriveLast-dl;
+  const dl=toMin(d.deadline), over=p.finishLast-dl;
   document.getElementById('status').innerHTML=
     `<div><span>出門時間</span><b>${fmt(p.depart)}</b></div>`+
     `<div><span>今天開車合計（實際）</span><b>${p.driveTotal} 分</b></div>`+
-    `<div><span>預計到達最後一站</span><b>${fmt(p.arriveLast)}</b></div>`+
+    `<div><span>預計完成「${esc(p.lastName)}」</span><b>${fmt(p.finishLast)}</b></div>`+
     `<div><span>今天的底線</span><b>${d.deadline}</b> <span>${esc(d.deadlineLabel)}</span></div>`+
     (over>0?`<p class="verdict bad" id="verdict">超過底線 ${over} 分：${esc(d.deadlineLabel)}，請縮短某一站的停留，或改選「有人累了」少去一站</p>`
            :`<p class="verdict ok" id="verdict">來得及：比底線早 ${-over} 分</p>`);
@@ -183,8 +204,11 @@ function render(){
     if(x.drive)return `<li class="drive">開車 理論 ${x.theo} 分／實際 ${x.real} 分${x.bypassed?'（直接開過去）':''}${x.rest?` <span class="rest">＋中途休息 ${x.rest} 分</span>`:''}</li>`;
     if(x.cut)return `<li class="stop cut"><div class="time">—</div><div><div class="name">${esc(x.s.name)}<span class="tag cut">本日砍掉</span></div><div class="meta">${esc(x.s.meta)}</div></div></li>`;
     const tags=(x.orig.lock?'<span class="tag lock">固定</span>':'')+(x.swapped?`<span class="tag swap">雨天改去</span>`:'');
-    const ctl=x.dwell>0||!x.orig.lock?`<div class="dwell"><span class="u">停留</span><button type="button" data-step="-15" data-k="${x.key}" aria-label="少 15 分">−15</button><input type="number" inputmode="numeric" min="0" max="${MAXD}" step="5" value="${x.dwell}" data-k="${x.key}" aria-label="${esc(x.s.name)} 停留分鐘"><span class="u">分</span><button type="button" data-step="15" data-k="${x.key}" aria-label="多 15 分">＋15</button>${x.changed?`<span class="changed">已改（原 ${x.s.dwell} 分）</span>`:''}</div>`:'';
-    return `<li class="stop"><div class="time">${fmt(x.arrive)}</div><div><div class="name">${esc(x.s.name)}${tags}</div><div class="meta">${esc(x.s.meta)}</div>${ctl}</div></li>`;
+    const ctl=x.s.dwell>0||!x.orig.lock?`<div class="dwell"><span class="u">停留</span><button type="button" data-step="-15" data-k="${x.key}" aria-label="少 15 分">−15</button><input type="number" inputmode="numeric" min="0" max="${MAXD}" step="5" value="${x.dwell}" data-k="${x.key}" aria-label="${esc(x.s.name)} 停留分鐘"><span class="u">分</span><button type="button" data-step="15" data-k="${x.key}" aria-label="多 15 分">＋15</button>${x.changed?`<span class="changed">已改（原 ${x.s.dwell} 分）</span>`:''}</div>`:'';
+    const nm=k=>MEM.find(m=>m[0]===k)[1];
+    const cares=(x.s.care||[]).filter(([who])=>who.some(w=>st.members.includes(w))).map(([who,t])=>`<div class="care">【${who.filter(w=>st.members.includes(w)).map(nm).join('、')}】${esc(t)}</div>`).join('');
+    const lw=x.s.lunch&&st.members.some(m=>CARE.includes(m))&&x.arrive>13*60?`<div class="care lunch">午餐 ${fmt(x.arrive)} 偏晚：長輩、孕婦、幼兒撐不住，先吃點心或縮短前一站</div>`:'';
+    return `<li class="stop"><div class="time">${fmt(x.arrive)}</div><div><div class="name">${esc(x.s.name)}${tags}</div><div class="meta">${esc(x.s.meta)}</div>${lw}${cares}${ctl}</div></li>`;
   }).join('');
 }
 
@@ -196,9 +220,9 @@ document.addEventListener('click',e=>{
   else if(b.dataset.scen){st.scen[st.day]=b.dataset.scen;save();render()}
   else if(b.dataset.step){const inp=document.querySelector(`input[data-k="${b.dataset.k}"]`);setDwell(b.dataset.k,clampDwell(inp.value,0)+Number(b.dataset.step))}
   else if(b.id==='resetDay'){delete st.scen[st.day];Object.keys(st.dwell).forEach(k=>{if(k.startsWith(st.day+':'))delete st.dwell[k]});save();render()}
-  else if(b.id==='resetAll'){if(confirm('把四天的狀況與停留時間全部恢復預設？')){st={day:st.day,scen:{},dwell:{}};save();render()}}
+  else if(b.id==='resetAll'){if(confirm('把同行成員、四天的狀況與停留時間全部恢復預設？')){st={day:st.day,scen:{},dwell:{},members:[]};save();render()}}
 });
-document.addEventListener('change',e=>{const i=e.target;if(!i.matches('input[data-k]'))return;if(i.value.trim()===''||!Number.isFinite(Number(i.value))){render();return}setDwell(i.dataset.k,i.value)});
+document.addEventListener('change',e=>{const i=e.target;if(i.dataset.mem){st.members=MEM.map(m=>m[0]).filter(k=>k===i.dataset.mem?i.checked:st.members.includes(k));save();render();return}if(!i.matches('input[data-k]'))return;if(i.value.trim()===''||!Number.isFinite(Number(i.value))){render();return}setDwell(i.dataset.k,i.value)});
 render();
 </script>
 </body>
