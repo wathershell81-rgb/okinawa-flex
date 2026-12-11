@@ -59,7 +59,7 @@ ol.tl{list-style:none;margin:0;padding:0}
 li.add{margin:2px 0 2px 62px}
 li.add>button{min-height:44px;width:100%;font:inherit;font-size:15px;border:1px dashed #9fb3c2;background:#fbfdfe;border-radius:8px;color:var(--blue);cursor:pointer}
 .picker{margin:8px 0 4px;border:2px solid var(--blue);border-radius:10px;padding:10px;background:#fbfdfe}
-.picker .ptabs{display:grid;grid-template-columns:1fr 1fr 48px;gap:6px;margin-bottom:8px}
+.picker .ptabs{display:grid;grid-template-columns:repeat(var(--n,2),1fr) 48px;gap:6px;margin-bottom:8px}
 .picker .ptabs button{min-height:44px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;color:var(--ink)}
 .picker .ptabs button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700}
 .opt{display:block;width:100%;text-align:left;min-height:56px;margin:6px 0 0;padding:8px 10px;font:inherit;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;color:var(--ink)}
@@ -75,13 +75,21 @@ li.add>button{min-height:44px;width:100%;font:inherit;font-size:15px;border:1px 
 .tset input{width:100%}
 .tset .hint{grid-column:1/-1;font-size:13px;color:var(--ink2);margin:0}
 .days button small{display:block;font-size:13px}
+.cform{display:grid;gap:8px;margin-top:6px}
+.cform label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--ink2)}
+.cform input,.cform select{min-height:48px;font:inherit;font-size:17px;border:1px solid #b9c5cf;border-radius:8px;padding:0 10px;background:#fff;color:var(--ink);width:100%}
+.cform .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cform button{min-height:48px;font:inherit;font-size:17px;border:0;border-radius:8px;background:var(--blue);color:#fff;font-weight:700;cursor:pointer}
+.cform .err{color:var(--red);font-size:14px;margin:0;font-weight:600}
+.tag.own{background:#eef0f2;color:#44505b}
+.tag.night{background:var(--sky);color:var(--blue)}
 .foot{font-size:13px;color:var(--ink2);margin-top:10px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>家庭旅行行程彈性切換器</h1>
-  <p class="sub">全家出門，老老小小都照顧到。勾同行成員、選今天的狀況，再從知名景點和餐廳裡換一站、加一站或拿掉一站，時間和車程會自動重算。示範資料：沖繩自駕四日，日期與時間都可以自己改。</p>
+  <p class="sub">全家出門，老老小小都照顧到。勾同行成員、選今天的狀況，再從知名景點、餐廳裡換一站、加一站或拿掉一站，飯店每晚也能換，清單裡沒有的可以自己填，時間和車程會自動重算。示範資料：沖繩自駕四日，日期與時間都可以自己改。</p>
 
   <section class="card">
     <h2>同行成員</h2>
@@ -110,7 +118,7 @@ li.add>button{min-height:44px;width:100%;font:inherit;font-size:15px;border:1px 
   </section>
 
   <section class="card">
-    <p class="lbl">時間軸：按「換一個」從知名景點／餐廳挑，按「＋ 在這之後加一站」插入新的點；停留時間可以改，後面自動順延。</p>
+    <p class="lbl">時間軸：按「換一個」從知名景點／餐廳挑，飯店按「換飯店」；清單沒有的到「自填」分頁自己輸入；按「＋ 在這之後加一站」插入新的點；停留時間可以改，後面自動順延。</p>
     <ol class="tl" id="tl"></ol>
   </section>
 
@@ -126,12 +134,18 @@ li.add>button{min-height:44px;width:100%;font:inherit;font-size:15px;border:1px 
 <script>
 // ---------- 地點資料 ----------
 // zone：N 那霸／機場、C 北谷、O 恩納／讀谷、G 名護、M 本部／今歸仁、K 古宇利島
-// type：base 住宿與租車（不能換）、spot 景點、food 餐廳
+// zone 另有 S 南部（糸滿・南城）
+// type：base 租車與還車（不能換）、hotel 飯店（每晚可換）、spot 景點、food 餐廳
 // care：[[成員…], 提醒文字]，勾到其中一位成員才顯示；no：{成員: 不適合的原因}，勾到就標紅字
 const P={
  rental:{name:'租車營業所取車',type:'base',zone:'N',ll:[26.165,127.655],dwell:45,meta:'接駁車到營業所、辦手續'},
- hotelO:{name:'恩納村飯店',type:'base',zone:'O',ll:[26.497,127.853],dwell:0,meta:'入住或出發'},
- hotelN:{name:'那霸新都心飯店',type:'base',zone:'N',ll:[26.224,127.697],dwell:0,meta:'入住或出發'},
+ hotelO:{name:'恩納村海景飯店',type:'hotel',zone:'O',ll:[26.497,127.853],dwell:0,meta:'度假村多、離北部景點近'},
+ hotelN:{name:'那霸新都心飯店',type:'hotel',zone:'N',ll:[26.224,127.697],dwell:0,meta:'近 DFS 與大型超市，離機場約 20 分'},
+ hotelK:{name:'那霸國際通一帶飯店',type:'hotel',zone:'N',ll:[26.214,127.684],dwell:0,meta:'晚上可走路逛街吃飯；停車多要另外付費'},
+ hotelC:{name:'北谷美國村一帶飯店',type:'hotel',zone:'C',ll:[26.314,127.755],dwell:0,meta:'中部，南北都好去；走路到美國村吃晚餐'},
+ hotelG:{name:'名護市區飯店',type:'hotel',zone:'G',ll:[26.592,127.977],dwell:0,meta:'北部的交通中心，價格較親民'},
+ hotelM:{name:'本部・美麗海附近飯店',type:'hotel',zone:'M',ll:[26.680,127.880],dwell:0,meta:'早上第一個進水族館，少開車'},
+ hotelS:{name:'南部・瀨長島一帶飯店',type:'hotel',zone:'S',ll:[26.176,127.645],dwell:0,meta:'離機場最近，適合第一晚或最後一晚'},
  return:{name:'加油、還車',type:'base',zone:'N',ll:[26.170,127.660],dwell:30,meta:'之後坐接駁車到機場'},
  senaga:{name:'瀨長島 Umikaji Terrace',type:'spot',zone:'N',ll:[26.176,127.642],place:'senaga',dwell:60,meta:'機場旁海景商店街，看飛機起降',care:[[['wheel'],'店家分上下好幾層、有階梯：推車輪椅留在最下層']]},
  shuri:{name:'首里城公園',type:'spot',zone:'N',ll:[26.217,127.719],dwell:120,meta:'琉球王城，正殿內參觀需預約',care:[[['wheel'],'坡道與石階多，推車輪椅很吃力；入口的首里杜館可問有沒有少階梯的路線'],[['elder','preg'],'上坡與石階多，在每道城門前的平台坐下休息']]},
@@ -172,7 +186,9 @@ const P={
  f_shirasa:{name:'しらさ食堂',type:'food',zone:'K',ll:[26.700,128.023],dwell:50,meta:'古宇利島的海鮮丼食堂',care:[[['preg'],'海鮮丼多為生食，孕婦點熟食']]}
 };
 // 區域間理論車程（分）
-const ZM={N:{N:0,C:30,O:65,G:75,M:100,K:100},C:{C:0,O:40,G:55,M:85,K:85},O:{O:0,G:30,M:65,K:60},G:{G:0,M:30,K:30},M:{M:0,K:25},K:{K:0}};
+const ZM={S:{S:0,N:25,C:50,O:85,G:95,M:120,K:120},N:{N:0,C:30,O:65,G:75,M:100,K:100},C:{C:0,O:40,G:55,M:85,K:85},O:{O:0,G:30,M:65,K:60},G:{G:0,M:30,K:30},M:{M:0,K:25},K:{K:0}};
+const ZONES=[['S','南部（糸滿・南城・豐見城）',[26.150,127.700]],['N','那霸／機場',[26.212,127.680]],['C','中部（北谷・宜野灣）',[26.316,127.757]],['O','恩納・讀谷',[26.470,127.820]],['G','名護',[26.592,127.977]],['M','本部・今歸仁',[26.690,127.890]],['K','古宇利島',[26.700,128.020]]];
+const TYPES=[['spot','景點'],['food','餐廳'],['hotel','飯店']];
 function zm(a,b){return (ZM[a]&&ZM[a][b]!==undefined)?ZM[a][b]:ZM[b][a]}
 function km(a,b){const R=6371,r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dg=r(b[1]-a[1]);const h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 function driveTheo(a,b){
@@ -182,27 +198,28 @@ function driveTheo(a,b){
 }
 
 // ---------- 每天的預設行程 ----------
-// slot：s 編號、p 地點、lock 不能換或移除、late/rain/tired:'cut' 該狀況時砍掉、rainAlt 下雨改去的地點
+// slot：s 編號、p 地點、lock 不能換或移除、night 第幾晚的飯店（換飯店會連動前後兩天）、late/rain/tired:'cut' 該狀況時砍掉、rainAlt 下雨改去的地點
 const DAYS=[
  {id:'d1',title:'抵達、瀨長島、萬座毛',start:'11:30',deadline:'18:30',dark:true,deadlineLabel:'天黑前到飯店',
   notes:{late:'晚起或取車排太久：萬座毛放掉，移到第 3 天退房後順路去。',rain:'下雨或風大：萬座毛斷崖濕滑，直接放掉。',tired:'有人累了：吃完午餐直接開去飯店。'},
-  slots:[{s:'s1',p:'rental',lock:true},{s:'s2',p:'f_pancake'},{s:'s3',p:'senaga',tired:'cut'},{s:'s4',p:'manzamo',late:'cut',rain:'cut',tired:'cut'},{s:'s5',p:'hotelO',lock:true}]},
+  slots:[{s:'s1',p:'rental',lock:true},{s:'s2',p:'f_pancake'},{s:'s3',p:'senaga',tired:'cut'},{s:'s4',p:'manzamo',late:'cut',rain:'cut',tired:'cut'},{s:'s5',p:'hotelO',lock:true,night:1}]},
  {id:'d2',title:'美麗海水族館、古宇利島',start:'08:45',deadline:'18:30',dark:true,deadlineLabel:'天黑前回到飯店',
   lateOrder:['s1','s3','s2','s4','s5'],
   notes:{late:'晚起：到水族館先吃午餐再參觀，古宇利海洋塔放掉。',rain:'下雨：水族館照去；古宇利海洋塔改去名護鳳梨園（多為室內）。',tired:'有人累了：吃完午餐就回飯店。'},
-  slots:[{s:'s1',p:'hotelO',lock:true},{s:'s2',p:'churaumi'},{s:'s3',p:'f_oceanblue'},{s:'s4',p:'kouri',late:'cut',tired:'cut',rainAlt:'pine'},{s:'s5',p:'hotelO',lock:true}]},
+  slots:[{s:'s1',p:'hotelO',lock:true,night:1},{s:'s2',p:'churaumi'},{s:'s3',p:'f_oceanblue'},{s:'s4',p:'kouri',late:'cut',tired:'cut',rainAlt:'pine'},{s:'s5',p:'hotelO',lock:true,night:2}]},
  {id:'d3',title:'回血日、北谷、縣立博物館',start:'11:00',deadline:'18:30',dark:true,deadlineLabel:'天黑前到那霸飯店',
   notes:{late:'晚起：吃完午餐，美國村放掉，直接去博物館。',rain:'下雨：美國村改去室內的永旺夢樂城。',tired:'有人累了：博物館放掉，吃完直接入住。'},
-  slots:[{s:'s1',p:'hotelO',lock:true},{s:'s2',p:'f_aw'},{s:'s3',p:'av',late:'cut',rainAlt:'rycom'},{s:'s4',p:'museum',tired:'cut'},{s:'s5',p:'hotelN',lock:true}]},
+  slots:[{s:'s1',p:'hotelO',lock:true,night:2},{s:'s2',p:'f_aw'},{s:'s3',p:'av',late:'cut',rainAlt:'rycom'},{s:'s4',p:'museum',tired:'cut'},{s:'s5',p:'hotelN',lock:true,night:3}]},
  {id:'d4',title:'首里城、還車、回程',start:'08:15',deadline:'15:30',deadlineLabel:'還車（依回程航班調整）',
   notes:{late:'晚起：首里城正殿是預約時段，晚起會錯過，先上預約網站改時段；採買放掉。',rain:'下雨：首里城照去，石階濕滑要走慢。',tired:'有人累了：採買放掉，吃完直接還車。'},
-  slots:[{s:'s1',p:'hotelN',lock:true},{s:'s2',p:'shuri',lock:true},{s:'s3',p:'f_shurisoba'},{s:'s4',p:'ashibinaa',late:'cut',tired:'cut'},{s:'s5',p:'return',lock:true}]}
+  slots:[{s:'s1',p:'hotelN',lock:true,night:3},{s:'s2',p:'shuri',lock:true},{s:'s3',p:'f_shurisoba'},{s:'s4',p:'ashibinaa',late:'cut',tired:'cut'},{s:'s5',p:'return',lock:true}]}
 ];
 const MEM=[['elder','長輩'],['preg','孕婦'],['child','幼兒'],['wheel','推車／輪椅']];
 const CARE=['elder','preg','child'];
 const SCEN=[['normal','正常'],['late','晚起 2 小時'],['rain','下雨'],['tired','有人累了']];
 const KEY='okinawa-flex-v2';
 const MAXD=600;
+const DEF_HOTEL={1:'hotelO',2:'hotelO',3:'hotelN'};
 const WD='日一二三四五六';
 // 那霸各月日落約略時間（取月中，誤差約 ±15 分），只用來估「天黑前」的底線
 const SUNSET=['17:55','18:20','18:35','18:50','19:05','19:20','19:25','19:10','18:45','18:15','17:50','17:40'];
@@ -210,6 +227,8 @@ const isTime=v=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 function parseDate(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return null;const[y,m,d]=v.split('-').map(Number);const t=new Date(y,m-1,d);return t.getFullYear()===y&&t.getMonth()===m-1&&t.getDate()===d&&y>=2000&&y<=2100?t:null}
 
 // ---------- 狀態 ----------
+function addCustom(id,c){P[id]={name:c.name,type:c.type,zone:c.zone,ll:ZONES.find(z=>z[0]===c.zone)[2],dwell:c.dwell,meta:`自填・${ZONES.find(z=>z[0]===c.zone)[1]}（車程以區域中心估算）`,own:true}}
+function validCustom(c){if(!c||typeof c!=='object'||typeof c.name!=='string')return null;const name=c.name.trim().slice(0,40);if(!name||!TYPES.some(t=>t[0]===c.type)||!ZONES.some(z=>z[0]===c.zone))return null;return {name,type:c.type,zone:c.zone,dwell:clampDwell(c.dwell,c.type==='hotel'?0:60)}}
 function defSlots(d){return d.slots.map(x=>({s:x.s,p:x.p}))}
 function clampDwell(v,def){const n=Math.round(Number(v));if(!Number.isFinite(n))return def;return Math.min(MAXD,Math.max(0,n))}
 function validPlan(arr,d){
@@ -220,11 +239,13 @@ function validPlan(arr,d){
   return out;
 }
 function load(){
-  const base={day:'d1',scen:{},members:[],plans:{},trip:'',times:{}};
+  const base={day:'d1',scen:{},members:[],plans:{},trip:'',times:{},hotels:{},custom:{}};
   try{const s=JSON.parse(localStorage.getItem(KEY));if(!s||typeof s!=='object')return base;
     base.day=DAYS.some(d=>d.id===s.day)?s.day:'d1';
     if(s.scen&&typeof s.scen==='object')for(const d of DAYS)if(SCEN.some(x=>x[0]===s.scen[d.id]))base.scen[d.id]=s.scen[d.id];
     if(Array.isArray(s.members))base.members=MEM.map(m=>m[0]).filter(k=>s.members.includes(k));
+    if(s.custom&&typeof s.custom==='object')for(const k of Object.keys(s.custom).slice(0,100)){if(!/^c[a-z0-9]{1,15}$/.test(k))continue;const c=validCustom(s.custom[k]);if(c){base.custom[k]=c;addCustom(k,c)}}
+    if(s.hotels&&typeof s.hotels==='object')for(const n of [1,2,3]){const h=s.hotels[n];if(Object.hasOwn(P,h)&&P[h].type==='hotel')base.hotels[n]=h}
     if(s.plans&&typeof s.plans==='object')for(const d of DAYS){const v=validPlan(s.plans[d.id],d);if(v)base.plans[d.id]=v}
     if(parseDate(s.trip))base.trip=s.trip;
     if(s.times&&typeof s.times==='object')for(const d of DAYS){const t=s.times[d.id];if(!t||typeof t!=='object')continue;const o={};if(isTime(t.start))o.start=t.start;if(isTime(t.deadline))o.deadline=t.deadline;if(Object.keys(o).length)base.times[d.id]=o}
@@ -232,10 +253,11 @@ function load(){
   return base;
 }
 let st=load();
-let ui={open:null,mode:null,tab:'spot'};
+let ui={open:null,mode:null,tab:'spot',night:0,cdraft:{},cerr:''};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 function planOf(d){return st.plans[d.id]||defSlots(d)}
 function slotDef(d,s){return d.slots.find(x=>x.s===s)||{}}
+function hotelOf(n){return st.hotels[n]||DEF_HOTEL[n]}
 function dayIdx(d){return DAYS.indexOf(d)}
 function dayDate(d){const t=parseDate(st.trip);return t?new Date(t.getFullYear(),t.getMonth(),t.getDate()+dayIdx(d)):null}
 function defDeadline(d){const t=dayDate(d);return d.dark&&t?SUNSET[t.getMonth()]:d.deadline}
@@ -263,13 +285,13 @@ function compute(d){
   const out=[];
   for(const x of slots){
     const def=slotDef(d,x.s), added=def.p===undefined, changed=!added&&def.p!==x.p;
-    let pid=x.p, swapped=false;
+    let pid=def.night?hotelOf(def.night):x.p, swapped=false;
     if(sc==='rain'&&def.rainAlt&&!changed&&!added){pid=def.rainAlt;swapped=true}
     const it=P[pid];
     if(!swapped&&!changed&&!added&&def[sc]==='cut'){out.push({x,it,cut:true});continue}
     if(prev){const theo=driveTheo(prev,it);if(theo>0){const r=real(theo);const rest=needRest&&r>60?15:0;t+=r+rest;driveTotal+=r;out.push({drive:true,theo,real:r,rest})}}
     const dw=swapped?it.dwell:(x.d!==undefined?x.d:it.dwell);
-    out.push({x,it,swapped,lock:!!def.lock,arrive:t,dwell:dw,changed:!swapped&&x.d!==undefined&&x.d!==it.dwell});
+    out.push({x,it,swapped,night:def.night,lock:!!def.lock,arrive:t,dwell:dw,changed:!swapped&&x.d!==undefined&&x.d!==it.dwell});
     t+=dw; prev=it;
   }
   const last=[...out].reverse().find(o=>o.it&&!o.cut&&!o.drive);
@@ -279,6 +301,7 @@ function compute(d){
 // ---------- 畫面 ----------
 function badges(it,sc){
   let h='';
+  if(it.own)h+='<span class="tag own">自填</span>';
   if(it.type==='food')h+='<span class="tag food">餐廳</span>';
   if(it.indoor)h+='<span class="tag in">室內</span>';
   else if(sc==='rain'&&it.type==='spot')h+='<span class="tag no">戶外・雨天不宜</span>';
@@ -294,11 +317,23 @@ function cares(it,d){
 }
 function pickerHTML(d,fromIt){
   const sc=st.scen[d.id]||'normal';
+  const tabs=ui.mode==='hotel'?[['hotel','飯店'],['custom','自填']]:[['spot','知名景點'],['food','餐廳'],['custom','自填']];
+  const head=`<div class="picker" id="picker"><div class="ptabs" style="--n:${tabs.length}">${tabs.map(([k,v])=>`<button type="button" data-tab="${k}" aria-pressed="${ui.tab===k}">${v}</button>`).join('')}<button type="button" data-close="1" aria-label="關閉清單">✕</button></div>`;
+  if(ui.tab==='custom'){
+    const types=ui.mode==='hotel'?[['hotel','飯店']]:TYPES.filter(t=>t[0]!=='hotel');
+    return head+`<div class="lbl" style="margin:0">清單裡沒有的，自己填。選所在區域來估開車時間（以區域中心估算，誤差較大）。</div><div class="cform">`+
+      `<label>名稱<input id="cName" maxlength="40" autocomplete="off" placeholder="${ui.mode==='hotel'?'例：住親戚家、某某飯店':'例：朋友推薦的燒肉店'}" value="${esc(ui.cdraft.name||'')}"></label>`+
+      `<div class="row2"><label>類型<select id="cType">${types.map(([k,v])=>`<option value="${k}"${ui.cdraft.type===k?' selected':''}>${v}</option>`).join('')}</select></label>`+
+      `<label>停留（分）<input id="cDwell" type="number" inputmode="numeric" min="0" max="${MAXD}" step="5" value="${ui.mode==='hotel'?0:(ui.cdraft.dwell??60)}"${ui.mode==='hotel'?' readonly':''}></label></div>`+
+      `<label>所在區域<select id="cZone">${ZONES.map(([k,v])=>`<option value="${k}"${(ui.cdraft.zone||'N')===k?' selected':''}>${v}</option>`).join('')}</select></label>`+
+      (ui.cerr?`<p class="err" role="alert">${esc(ui.cerr)}</p>`:'')+
+      `<button type="button" data-cadd="1">${ui.mode==='add'?'加進行程':ui.mode==='hotel'?'改住這裡':'換成這一站'}</button></div></div>`;
+  }
   const list=Object.keys(P).filter(k=>P[k].type===ui.tab).map(k=>({k,v:P[k],dt:fromIt?real(driveTheo(fromIt,P[k])):0}))
     .sort((a,b)=>a.dt-b.dt||a.v.name.localeCompare(b.v.name,'zh-Hant'));
-  return `<div class="picker" id="picker"><div class="ptabs"><button type="button" data-tab="spot" aria-pressed="${ui.tab==='spot'}">知名景點</button><button type="button" data-tab="food" aria-pressed="${ui.tab==='food'}">餐廳</button><button type="button" data-close="1" aria-label="關閉清單">✕</button></div>`+
-    `<div class="lbl" style="margin:0">${ui.mode==='add'?'選一個加進行程':'選一個換掉這一站'}（由近到遠，開車時間為實際估算）</div>`+
-    list.map(o=>`<button type="button" class="opt" data-pick="${o.k}"><span class="on">${esc(o.v.name)}</span>${badges(o.v,sc)}<span class="om">${esc(o.v.meta)}・停留約 ${o.v.dwell} 分${fromIt?`・從上一站開車約 ${o.dt} 分`:''}</span></button>`).join('')+'</div>';
+  return head+
+    `<div class="lbl" style="margin:0">${ui.mode==='add'?'選一個加進行程':ui.mode==='hotel'?`選第 ${ui.night} 晚要住的地方（會同時改第 ${ui.night} 天的終點和第 ${ui.night+1} 天的起點）`:'選一個換掉這一站'}${fromIt?'（由近到遠，開車時間為實際估算）':''}</div>`+
+    list.map(o=>`<button type="button" class="opt" data-pick="${o.k}"><span class="on">${esc(o.v.name)}</span>${badges(o.v,sc)}<span class="om">${esc(o.v.meta)}${o.v.dwell?`・停留約 ${o.v.dwell} 分`:''}${fromIt?`・從上一站開車約 ${o.dt} 分`:''}</span></button>`).join('')+'</div>';
 }
 function render(){
   pendingRender=false;
@@ -337,11 +372,11 @@ function render(){
     if(o.drive){html+=`<li class="drive">開車 理論 ${o.theo} 分／實際 ${o.real} 分${o.rest?` <span class="rest">＋中途休息 ${o.rest} 分</span>`:''}</li>`;continue}
     if(o.cut){html+=`<li class="stop cut" data-s="${o.x.s}"><div class="time">—</div><div><div class="name">${esc(o.it.name)}<span class="tag cut">本日砍掉</span></div><div class="meta">${esc(o.it.meta)}</div></div></li>`;continue}
     const it=o.it, s=o.x.s;
-    const tags=(o.lock?'<span class="tag lock">固定</span>':'')+(o.swapped?'<span class="tag swap">雨天改去</span>':'')+badges(it,c.sc);
+    const tags=(o.night?`<span class="tag night">第 ${o.night} 晚住宿</span>`:o.lock?'<span class="tag lock">固定</span>':'')+(o.swapped?'<span class="tag swap">雨天改去</span>':'')+badges(it,c.sc);
     const lunch=lateLunch(o)?`<div class="care bad">午餐 ${fmt(o.arrive)} 偏晚：長輩、孕婦、幼兒撐不住，先吃點心或縮短前一站</div>`:'';
     const ctl=(it.dwell>0&&!o.swapped)?`<div class="dwell"><span class="u">停留</span><button type="button" data-step="-15" data-k="${s}" aria-label="少 15 分">−15</button><input type="number" inputmode="numeric" min="0" max="${MAXD}" step="5" value="${o.dwell}" data-k="${s}" aria-label="${esc(it.name)} 停留分鐘"><span class="u">分</span><button type="button" data-step="15" data-k="${s}" aria-label="多 15 分">＋15</button>${o.changed?`<span class="changed">已改（原 ${it.dwell} 分）</span>`:''}</div>`:'';
-    const acts=o.lock||o.swapped?'':`<div class="acts"><button type="button" class="pick" data-swap="${s}">換一個</button><button type="button" data-del="${s}">移除</button></div>`;
-    const pk=ui.open===s&&ui.mode==='swap'?pickerHTML(d,prevIt):'';
+    const acts=o.night?`<div class="acts"><button type="button" class="pick" data-hotel="${s}" data-night="${o.night}">換飯店</button></div>`:o.lock||o.swapped?'':`<div class="acts"><button type="button" class="pick" data-swap="${s}">換一個</button><button type="button" data-del="${s}">移除</button></div>`;
+    const pk=ui.open===s&&(ui.mode==='swap'||ui.mode==='hotel')?pickerHTML(d,prevIt):'';
     html+=`<li class="stop" data-s="${s}"><div class="time">${fmt(o.arrive)}</div><div><div class="name">${esc(it.name)}${tags}</div><div class="meta">${esc(it.meta)}</div>${lunch}${cares(it,d)}${ctl}${acts}${pk}</div></li>`;
     if(kept[kept.length-1]!==o)html+=`<li class="add"><button type="button" data-add="${s}">＋ 在這之後加一站</button>${ui.open===s&&ui.mode==='add'?pickerHTML(d,it):''}</li>`;
     prevIt=it;
@@ -352,7 +387,17 @@ function render(){
 // ---------- 修改 ----------
 function editPlan(fn){const d=DAYS.find(x=>x.id===st.day);const arr=planOf(d).map(x=>Object.assign({},x));fn(arr);st.plans[d.id]=arr;save()}
 function setDwell(s,v){editPlan(arr=>{const x=arr.find(z=>z.s===s);if(!x)return;const n=clampDwell(v,P[x.p].dwell);if(n===P[x.p].dwell)delete x.d;else x.d=n})}
-function openPicker(s,mode){if(ui.open===s&&ui.mode===mode)ui.open=null;else{ui.open=s;ui.mode=mode;ui.tab='spot'}render();const el=document.getElementById('picker');if(el)el.scrollIntoView({block:'nearest'})}
+function openPicker(s,mode,night){if(ui.open===s&&ui.mode===mode)ui.open=null;else{ui.open=s;ui.mode=mode;ui.night=night||0;ui.cdraft={};ui.cerr='';
+  // 預設分頁跟著這一站的類型：換餐廳就開「餐廳」
+  const cur=mode==='swap'?(planOf(DAYS.find(x=>x.id===st.day)).find(z=>z.s===s)||{}).p:null;ui.tab=mode==='hotel'?'hotel':(cur&&P[cur]&&P[cur].type==='food'?'food':'spot')}render();const el=document.getElementById('picker');if(el)el.scrollIntoView({block:'nearest'})}
+function usePick(p){const s=ui.open,mode=ui.mode;ui.open=null;
+  if(mode==='hotel'){if(P[p]&&P[p].type==='hotel'){if(p===DEF_HOTEL[ui.night])delete st.hotels[ui.night];else st.hotels[ui.night]=p;save()}render();return}
+  editPlan(arr=>{const i=arr.findIndex(z=>z.s===s);if(i<0)return;if(mode==='swap')arr[i]={s:arr[i].s,p};else if(arr.length<20)arr.splice(i+1,0,{s:'a'+Date.now().toString(36),p});else alert('一天最多 20 站')});render()}
+function keepDraft(){const n=document.getElementById('cName');if(!n)return;ui.cdraft={name:n.value,type:document.getElementById('cType').value,zone:document.getElementById('cZone').value,dwell:document.getElementById('cDwell').value}}
+function addOwn(){keepDraft();const c=validCustom({...ui.cdraft,dwell:ui.cdraft.dwell===''?undefined:ui.cdraft.dwell});
+  if(!c){ui.cerr=(ui.cdraft.name||'').trim()?'資料不完整，請再檢查一次':'請先填名稱';render();document.getElementById('cName')?.focus();return}
+  if(Object.keys(st.custom).length>=100){ui.cerr='自填地點最多 100 個，請按「全部重設」清除';render();return}
+  const id='c'+Date.now().toString(36);st.custom[id]=c;addCustom(id,c);save();usePick(id)}
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.day){st.day=b.dataset.day;ui.open=null;save();render();window.scrollTo(0,0)}
@@ -360,15 +405,16 @@ document.addEventListener('click',e=>{
   else if(b.dataset.step){const inp=document.querySelector(`input[data-k="${b.dataset.k}"]`);setDwell(b.dataset.k,clampDwell(inp.value,0)+Number(b.dataset.step));render()}
   else if(b.dataset.swap)openPicker(b.dataset.swap,'swap');
   else if(b.dataset.add)openPicker(b.dataset.add,'add');
-  else if(b.dataset.tab){ui.tab=b.dataset.tab;render()}
+  else if(b.dataset.hotel)openPicker(b.dataset.hotel,'hotel',Number(b.dataset.night));
+  else if(b.dataset.cadd)addOwn();
+  else if(b.dataset.tab){keepDraft();if(b.dataset.tab==='custom'&&!ui.cdraft.type&&(ui.tab==='spot'||ui.tab==='food'))ui.cdraft.type=ui.tab;ui.tab=b.dataset.tab;ui.cerr='';render()}
   else if(b.dataset.close){ui.open=null;render()}
-  else if(b.dataset.pick){const p=b.dataset.pick,s=ui.open,mode=ui.mode;ui.open=null;
-    editPlan(arr=>{const i=arr.findIndex(z=>z.s===s);if(i<0)return;if(mode==='swap')arr[i]={s:arr[i].s,p};else if(arr.length<20)arr.splice(i+1,0,{s:'a'+Date.now().toString(36),p});else alert('一天最多 20 站')});render()}
+  else if(b.dataset.pick)usePick(b.dataset.pick);
   else if(b.dataset.del){const s=b.dataset.del;ui.open=null;editPlan(arr=>{const i=arr.findIndex(z=>z.s===s);if(i>=0)arr.splice(i,1)});render()}
   else if(b.id==='tripClear'){st.trip='';save();render()}
   else if(b.id==='timeReset'){delete st.times[st.day];save();render()}
   else if(b.id==='resetDay'){delete st.scen[st.day];delete st.plans[st.day];delete st.times[st.day];ui.open=null;save();render()}
-  else if(b.id==='resetAll'){if(confirm('把出發日期、同行成員、四天的時間、狀況與所有修改全部恢復預設？')){st={day:st.day,scen:{},members:[],plans:{},trip:'',times:{}};ui.open=null;save();render()}}
+  else if(b.id==='resetAll'){if(confirm('把出發日期、同行成員、飯店、自填地點、四天的時間、狀況與所有修改全部恢復預設？')){for(const k of Object.keys(st.custom))delete P[k];st={day:st.day,scen:{},members:[],plans:{},trip:'',times:{},hotels:{},custom:{}};ui.open=null;save();render()}}
 });
 document.addEventListener('change',e=>{const i=e.target;
   if(i.dataset.mem){st.members=MEM.map(m=>m[0]).filter(k=>k===i.dataset.mem?i.checked:has(k));save();render();return}
