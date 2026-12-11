@@ -67,13 +67,21 @@ li.add>button{min-height:44px;width:100%;font:inherit;font-size:15px;border:1px 
 .opt .om{display:block;font-size:13px;color:var(--ink2)}
 .reset{display:flex;gap:8px;flex-wrap:wrap}
 .reset button{flex:1 1 140px;min-height:48px;font:inherit;font-size:16px;border:1px solid var(--line);background:#fff;border-radius:10px;cursor:pointer;color:var(--ink)}
+.trip{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.trip input,.tset input{min-height:48px;font:inherit;font-size:17px;border:1px solid #b9c5cf;border-radius:8px;padding:0 10px;background:#fff;color:var(--ink)}
+.trip button,.tset button{min-height:48px;font:inherit;font-size:15px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;color:var(--ink);padding:0 12px}
+.tset{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.tset label{font-size:14px;color:var(--ink2);display:flex;flex-direction:column;gap:4px}
+.tset input{width:100%}
+.tset .hint{grid-column:1/-1;font-size:13px;color:var(--ink2);margin:0}
+.days button small{display:block;font-size:13px}
 .foot{font-size:13px;color:var(--ink2);margin-top:10px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>家庭旅行行程彈性切換器</h1>
-  <p class="sub">全家出門，老老小小都照顧到。勾同行成員、選今天的狀況，再從知名景點和餐廳裡換一站、加一站或拿掉一站，時間和車程會自動重算。示範資料：沖繩自駕四日。</p>
+  <p class="sub">全家出門，老老小小都照顧到。勾同行成員、選今天的狀況，再從知名景點和餐廳裡換一站、加一站或拿掉一站，時間和車程會自動重算。示範資料：沖繩自駕四日，日期與時間都可以自己改。</p>
 
   <section class="card">
     <h2>同行成員</h2>
@@ -81,10 +89,17 @@ li.add>button{min-height:44px;width:100%;font:inherit;font-size:15px;border:1px 
     <div class="mem" id="mem" role="group" aria-label="同行成員"></div>
   </section>
 
+  <section class="card">
+    <h2>出發日期</h2>
+    <p class="lbl">選第 1 天的日期，四天會自動排出日期和星期，並檢查景點公休、依季節估算天黑時間。還沒決定可以先不選。</p>
+    <div class="trip"><input type="date" id="tripDate" aria-label="出發日期"><button type="button" id="tripClear">清除日期</button></div>
+  </section>
+
   <nav class="days" id="days" aria-label="選擇日期"></nav>
 
   <section class="card">
     <h2 id="dayTitle"></h2>
+    <div class="tset" id="tset"></div>
     <p class="lbl">今天的狀況（選一個）</p>
     <div class="scen" id="scen" role="group" aria-label="今天的狀況"></div>
     <p class="note" id="scenNote" hidden></p>
@@ -124,7 +139,7 @@ const P={
  makishi:{name:'第一牧志公設市場',type:'spot',zone:'N',ll:[26.213,127.690],dwell:45,meta:'那霸的傳統市場，室內',indoor:true,care:[[['preg'],'可代客料理，孕婦選熟食、避開生魚']]},
  naminoue:{name:'波上宮',type:'spot',zone:'N',ll:[26.221,127.671],dwell:30,meta:'海邊崖上的神社',care:[[['wheel','elder'],'參道有階梯']]},
  shikina:{name:'識名園',type:'spot',zone:'N',ll:[26.204,127.715],dwell:60,meta:'琉球王家的庭園，世界遺產',care:[[['wheel'],'園內是碎石與石板路，推車輪椅不好走']]},
- museum:{name:'沖繩縣立博物館・美術館',type:'spot',zone:'N',ll:[26.226,127.693],dwell:100,meta:'全室內、有座椅；週一休館',indoor:true},
+ museum:{name:'沖繩縣立博物館・美術館',type:'spot',zone:'N',ll:[26.226,127.693],dwell:100,meta:'全室內、有座椅；週一休館',indoor:true,closed:[1]},
  ashibinaa:{name:'沖繩 Outlet あしびなー',type:'spot',zone:'N',ll:[26.162,127.651],dwell:75,meta:'機場附近的 outlet，室內',indoor:true},
  dfs:{name:'T 廣場沖繩 DFS',type:'spot',zone:'N',ll:[26.222,127.697],dwell:60,meta:'新都心的免稅店，室內',indoor:true},
  av:{name:'北谷 美濱美國村',type:'spot',zone:'C',ll:[26.316,127.757],dwell:70,meta:'平坦海邊購物區、摩天輪',care:[[['child','elder','preg'],'海邊步道沒有遮陽，帶帽子和水']]},
@@ -169,17 +184,17 @@ function driveTheo(a,b){
 // ---------- 每天的預設行程 ----------
 // slot：s 編號、p 地點、lock 不能換或移除、late/rain/tired:'cut' 該狀況時砍掉、rainAlt 下雨改去的地點
 const DAYS=[
- {id:'d1',tab:'3/8',wd:'一',title:'3/8（一）抵達、瀨長島、萬座毛',start:'11:30',deadline:'18:35',deadlineLabel:'日落前到飯店',
-  notes:{late:'晚起或取車排太久：萬座毛放掉，移到 3/10 退房後順路去。',rain:'下雨或風大：萬座毛斷崖濕滑，直接放掉。',tired:'有人累了：吃完午餐直接開去飯店。'},
+ {id:'d1',title:'抵達、瀨長島、萬座毛',start:'11:30',deadline:'18:30',dark:true,deadlineLabel:'天黑前到飯店',
+  notes:{late:'晚起或取車排太久：萬座毛放掉，移到第 3 天退房後順路去。',rain:'下雨或風大：萬座毛斷崖濕滑，直接放掉。',tired:'有人累了：吃完午餐直接開去飯店。'},
   slots:[{s:'s1',p:'rental',lock:true},{s:'s2',p:'f_pancake'},{s:'s3',p:'senaga',tired:'cut'},{s:'s4',p:'manzamo',late:'cut',rain:'cut',tired:'cut'},{s:'s5',p:'hotelO',lock:true}]},
- {id:'d2',tab:'3/9',wd:'二',title:'3/9（二）美麗海水族館、古宇利島',start:'08:45',deadline:'18:35',deadlineLabel:'日落前回到飯店',
+ {id:'d2',title:'美麗海水族館、古宇利島',start:'08:45',deadline:'18:30',dark:true,deadlineLabel:'天黑前回到飯店',
   lateOrder:['s1','s3','s2','s4','s5'],
   notes:{late:'晚起：到水族館先吃午餐再參觀，古宇利海洋塔放掉。',rain:'下雨：水族館照去；古宇利海洋塔改去名護鳳梨園（多為室內）。',tired:'有人累了：吃完午餐就回飯店。'},
   slots:[{s:'s1',p:'hotelO',lock:true},{s:'s2',p:'churaumi'},{s:'s3',p:'f_oceanblue'},{s:'s4',p:'kouri',late:'cut',tired:'cut',rainAlt:'pine'},{s:'s5',p:'hotelO',lock:true}]},
- {id:'d3',tab:'3/10',wd:'三',title:'3/10（三）回血日、北谷、縣立博物館',start:'11:00',deadline:'18:30',deadlineLabel:'天黑前到那霸飯店',
+ {id:'d3',title:'回血日、北谷、縣立博物館',start:'11:00',deadline:'18:30',dark:true,deadlineLabel:'天黑前到那霸飯店',
   notes:{late:'晚起：吃完午餐，美國村放掉，直接去博物館。',rain:'下雨：美國村改去室內的永旺夢樂城。',tired:'有人累了：博物館放掉，吃完直接入住。'},
   slots:[{s:'s1',p:'hotelO',lock:true},{s:'s2',p:'f_aw'},{s:'s3',p:'av',late:'cut',rainAlt:'rycom'},{s:'s4',p:'museum',tired:'cut'},{s:'s5',p:'hotelN',lock:true}]},
- {id:'d4',tab:'3/11',wd:'四',title:'3/11（四）首里城、還車、回程',start:'08:15',deadline:'15:30',deadlineLabel:'15:30 前還車',
+ {id:'d4',title:'首里城、還車、回程',start:'08:15',deadline:'15:30',deadlineLabel:'還車（依回程航班調整）',
   notes:{late:'晚起：首里城正殿是預約時段，晚起會錯過，先上預約網站改時段；採買放掉。',rain:'下雨：首里城照去，石階濕滑要走慢。',tired:'有人累了：採買放掉，吃完直接還車。'},
   slots:[{s:'s1',p:'hotelN',lock:true},{s:'s2',p:'shuri',lock:true},{s:'s3',p:'f_shurisoba'},{s:'s4',p:'ashibinaa',late:'cut',tired:'cut'},{s:'s5',p:'return',lock:true}]}
 ];
@@ -188,6 +203,11 @@ const CARE=['elder','preg','child'];
 const SCEN=[['normal','正常'],['late','晚起 2 小時'],['rain','下雨'],['tired','有人累了']];
 const KEY='okinawa-flex-v2';
 const MAXD=600;
+const WD='日一二三四五六';
+// 那霸各月日落約略時間（取月中，誤差約 ±15 分），只用來估「天黑前」的底線
+const SUNSET=['17:55','18:20','18:35','18:50','19:05','19:20','19:25','19:10','18:45','18:15','17:50','17:40'];
+const isTime=v=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+function parseDate(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return null;const[y,m,d]=v.split('-').map(Number);const t=new Date(y,m-1,d);return t.getFullYear()===y&&t.getMonth()===m-1&&t.getDate()===d&&y>=2000&&y<=2100?t:null}
 
 // ---------- 狀態 ----------
 function defSlots(d){return d.slots.map(x=>({s:x.s,p:x.p}))}
@@ -200,12 +220,14 @@ function validPlan(arr,d){
   return out;
 }
 function load(){
-  const base={day:'d1',scen:{},members:[],plans:{}};
+  const base={day:'d1',scen:{},members:[],plans:{},trip:'',times:{}};
   try{const s=JSON.parse(localStorage.getItem(KEY));if(!s||typeof s!=='object')return base;
     base.day=DAYS.some(d=>d.id===s.day)?s.day:'d1';
     if(s.scen&&typeof s.scen==='object')for(const d of DAYS)if(SCEN.some(x=>x[0]===s.scen[d.id]))base.scen[d.id]=s.scen[d.id];
     if(Array.isArray(s.members))base.members=MEM.map(m=>m[0]).filter(k=>s.members.includes(k));
     if(s.plans&&typeof s.plans==='object')for(const d of DAYS){const v=validPlan(s.plans[d.id],d);if(v)base.plans[d.id]=v}
+    if(parseDate(s.trip))base.trip=s.trip;
+    if(s.times&&typeof s.times==='object')for(const d of DAYS){const t=s.times[d.id];if(!t||typeof t!=='object')continue;const o={};if(isTime(t.start))o.start=t.start;if(isTime(t.deadline))o.deadline=t.deadline;if(Object.keys(o).length)base.times[d.id]=o}
   }catch(e){}
   return base;
 }
@@ -214,6 +236,14 @@ let ui={open:null,mode:null,tab:'spot'};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 function planOf(d){return st.plans[d.id]||defSlots(d)}
 function slotDef(d,s){return d.slots.find(x=>x.s===s)||{}}
+function dayIdx(d){return DAYS.indexOf(d)}
+function dayDate(d){const t=parseDate(st.trip);return t?new Date(t.getFullYear(),t.getMonth(),t.getDate()+dayIdx(d)):null}
+function defDeadline(d){const t=dayDate(d);return d.dark&&t?SUNSET[t.getMonth()]:d.deadline}
+function effStart(d){return (st.times[d.id]||{}).start||d.start}
+function effDeadline(d){return (st.times[d.id]||{}).deadline||defDeadline(d)}
+function deadlineLabel(d){if((st.times[d.id]||{}).deadline)return '你設定的底線';return d.dark&&dayDate(d)?d.deadlineLabel+'（依日期估算日落）':d.deadlineLabel}
+function closedOn(it,d){const t=dayDate(d);return !!(t&&it.closed&&it.closed.includes(t.getDay()))}
+function setTime(k,v){const d=DAYS.find(x=>x.id===st.day);const o=Object.assign({},st.times[d.id]);const def=k==='start'?d.start:defDeadline(d);if(!isTime(v)||v===def)delete o[k];else o[k]=v;if(Object.keys(o).length)st.times[d.id]=o;else delete st.times[d.id];save()}
 
 const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
 const fmt=m=>{m=Math.round(m);const h=Math.floor(m/60),mm=m%60;return (h>=24?'隔天 '+String(h-24).padStart(2,'0'):String(h).padStart(2,'0'))+':'+String(mm).padStart(2,'0')};
@@ -229,7 +259,7 @@ function compute(d){
   if(sc==='late'&&d.lateOrder&&slots.length===d.lateOrder.length&&d.lateOrder.every(id=>slots.some(x=>x.s===id)))
     slots=d.lateOrder.map(id=>slots.find(x=>x.s===id));
   const needRest=st.members.some(m=>CARE.includes(m));
-  let t=toMin(d.start)+(sc==='late'?120:0), prev=null, driveTotal=0;
+  let t=toMin(effStart(d))+(sc==='late'?120:0), prev=null, driveTotal=0;
   const out=[];
   for(const x of slots){
     const def=slotDef(d,x.s), added=def.p===undefined, changed=!added&&def.p!==x.p;
@@ -243,7 +273,7 @@ function compute(d){
     t+=dw; prev=it;
   }
   const last=[...out].reverse().find(o=>o.it&&!o.cut&&!o.drive);
-  return {sc,out,depart:toMin(d.start)+(sc==='late'?120:0),finish:last?last.arrive+last.dwell:t,lastName:last?last.it.name:'',driveTotal};
+  return {sc,out,depart:toMin(effStart(d))+(sc==='late'?120:0),finish:last?last.arrive+last.dwell:t,lastName:last?last.it.name:'',driveTotal};
 }
 
 // ---------- 畫面 ----------
@@ -255,8 +285,9 @@ function badges(it,sc){
   for(const k in (it.no||{}))if(has(k))h+=`<span class="tag no">${nm(k)}不宜</span>`;
   return h;
 }
-function cares(it){
+function cares(it,d){
   let h='';
+  if(d&&closedOn(it,d))h+=`<div class="care bad">這天是星期${WD[dayDate(d).getDay()]}，公休（${esc(it.meta)}）：請換一站或換一天</div>`;
   for(const k in (it.no||{}))if(has(k))h+=`<div class="care bad">【${nm(k)}】${esc(it.no[k])}</div>`;
   for(const [who,txt] of (it.care||[])){const w=who.filter(has);if(w.length)h+=`<div class="care">【${w.map(nm).join('、')}】${esc(txt)}</div>`}
   return h;
@@ -273,24 +304,32 @@ function render(){
   pendingRender=false;
   const d=DAYS.find(x=>x.id===st.day)||DAYS[0];
   document.getElementById('mem').innerHTML=MEM.map(([k,v])=>`<label><input type="checkbox" data-mem="${k}"${has(k)?' checked':''}>${v}</label>`).join('');
-  document.getElementById('days').innerHTML=DAYS.map(x=>`<button type="button" data-day="${x.id}" aria-pressed="${x.id===d.id}"><b>${x.tab}</b>週${x.wd}</button>`).join('');
-  document.getElementById('dayTitle').textContent=d.title;
+  document.getElementById('days').innerHTML=DAYS.map((x,i)=>{const t=dayDate(x);return `<button type="button" data-day="${x.id}" aria-pressed="${x.id===d.id}"><b>${t?`${t.getMonth()+1}/${t.getDate()}`:`第 ${i+1} 天`}</b><small>${t?`週${WD[t.getDay()]}`:'未選日期'}</small></button>`}).join('');
+  const td=dayDate(d), ti=dayIdx(d)+1;
+  document.getElementById('dayTitle').textContent=(td?`第 ${ti} 天・${td.getMonth()+1}/${td.getDate()}（${WD[td.getDay()]}）`:`第 ${ti} 天`)+'：'+d.title;
+  const tdate=document.getElementById('tripDate');if(document.activeElement!==tdate)tdate.value=st.trip;
+  const tm=st.times[d.id]||{};
+  const tsetEl=document.getElementById('tset');
+  // 正在輸入時間時不重畫這一塊，避免游標跳掉；離開欄位後再重畫
+  if(!tsetEl.contains(document.activeElement))tsetEl.innerHTML=`<label>出門時間<input type="time" data-time="start" value="${effStart(d)}" aria-label="出門時間"></label><label>底線時間<input type="time" data-time="deadline" value="${effDeadline(d)}" aria-label="底線時間"></label>`+
+    `<p class="hint">${d.dark?(td?`天黑時間依日期估算：這天日落約 ${defDeadline(d)}。`:'沒選日期時先用 18:30；天黑時間依季節不同（冬天約 17:40、夏天約 19:25）。'):'依回程航班改還車時間（通常起飛前 2.5～3 小時還車）。'}${tm.start||tm.deadline?' <button type="button" id="timeReset">時間恢復預設</button>':''}</p>`;
   const c=compute(d);
   document.getElementById('scen').innerHTML=SCEN.map(([k,v])=>`<button type="button" data-scen="${k}" aria-pressed="${k===c.sc}">${v}</button>`).join('');
   const note=document.getElementById('scenNote');
   if(c.sc!=='normal'&&d.notes[c.sc]){note.hidden=false;note.textContent=d.notes[c.sc]+(st.plans[d.id]?'（你換過或加的站不會被自動砍掉）':'')}else note.hidden=true;
-  const over=c.finish-toMin(d.deadline);
+  const dl=effDeadline(d), dlLabel=deadlineLabel(d);
+  const over=c.finish-toMin(dl);
   const needCare=st.members.some(m=>CARE.includes(m));
   const kept=c.out.filter(o=>o.it&&!o.cut&&!o.drive);
   const lateLunch=o=>o.it.type==='food'&&needCare&&o.arrive>13*60&&o.arrive<16*60;
   const warns=[];
-  for(const o of kept){if(lateLunch(o))warns.push(`午餐 ${fmt(o.arrive)} 偏晚`);for(const k in (o.it.no||{}))if(has(k))warns.push(`${o.it.name}${nm(k)}不宜`)}
+  for(const o of kept){if(lateLunch(o))warns.push(`午餐 ${fmt(o.arrive)} 偏晚`);if(closedOn(o.it,d))warns.push(`${o.it.name}這天公休`);for(const k in (o.it.no||{}))if(has(k))warns.push(`${o.it.name}${nm(k)}不宜`)}
   document.getElementById('status').innerHTML=
     `<div><span>出門時間</span><b>${fmt(c.depart)}</b></div>`+
     `<div><span>今天開車合計（實際）</span><b>${c.driveTotal} 分</b></div>`+
     `<div><span>預計完成「${esc(c.lastName)}」</span><b>${fmt(c.finish)}</b></div>`+
-    `<div><span>今天的底線</span><b>${d.deadline}</b> <span>${esc(d.deadlineLabel)}</span></div>`+
-    (over>0?`<p class="verdict bad" id="verdict">超過底線 ${over} 分：${esc(d.deadlineLabel)}，請縮短停留、拿掉一站，或改選「有人累了」</p>`
+    `<div><span>今天的底線</span><b>${dl}</b> <span>${esc(dlLabel)}</span></div>`+
+    (over>0?`<p class="verdict bad" id="verdict">超過底線 ${over} 分：請縮短停留、拿掉一站，或改選「有人累了」</p>`
            :warns.length?`<p class="verdict warn" id="verdict">時間來得及（比底線早 ${-over} 分），但有 ${warns.length} 個提醒：${warns.map(esc).join('；')}</p>`
            :`<p class="verdict ok" id="verdict">來得及：比底線早 ${-over} 分</p>`);
   let html='', prevIt=null;
@@ -303,7 +342,7 @@ function render(){
     const ctl=(it.dwell>0&&!o.swapped)?`<div class="dwell"><span class="u">停留</span><button type="button" data-step="-15" data-k="${s}" aria-label="少 15 分">−15</button><input type="number" inputmode="numeric" min="0" max="${MAXD}" step="5" value="${o.dwell}" data-k="${s}" aria-label="${esc(it.name)} 停留分鐘"><span class="u">分</span><button type="button" data-step="15" data-k="${s}" aria-label="多 15 分">＋15</button>${o.changed?`<span class="changed">已改（原 ${it.dwell} 分）</span>`:''}</div>`:'';
     const acts=o.lock||o.swapped?'':`<div class="acts"><button type="button" class="pick" data-swap="${s}">換一個</button><button type="button" data-del="${s}">移除</button></div>`;
     const pk=ui.open===s&&ui.mode==='swap'?pickerHTML(d,prevIt):'';
-    html+=`<li class="stop" data-s="${s}"><div class="time">${fmt(o.arrive)}</div><div><div class="name">${esc(it.name)}${tags}</div><div class="meta">${esc(it.meta)}</div>${lunch}${cares(it)}${ctl}${acts}${pk}</div></li>`;
+    html+=`<li class="stop" data-s="${s}"><div class="time">${fmt(o.arrive)}</div><div><div class="name">${esc(it.name)}${tags}</div><div class="meta">${esc(it.meta)}</div>${lunch}${cares(it,d)}${ctl}${acts}${pk}</div></li>`;
     if(kept[kept.length-1]!==o)html+=`<li class="add"><button type="button" data-add="${s}">＋ 在這之後加一站</button>${ui.open===s&&ui.mode==='add'?pickerHTML(d,it):''}</li>`;
     prevIt=it;
   }
@@ -326,16 +365,21 @@ document.addEventListener('click',e=>{
   else if(b.dataset.pick){const p=b.dataset.pick,s=ui.open,mode=ui.mode;ui.open=null;
     editPlan(arr=>{const i=arr.findIndex(z=>z.s===s);if(i<0)return;if(mode==='swap')arr[i]={s:arr[i].s,p};else if(arr.length<20)arr.splice(i+1,0,{s:'a'+Date.now().toString(36),p});else alert('一天最多 20 站')});render()}
   else if(b.dataset.del){const s=b.dataset.del;ui.open=null;editPlan(arr=>{const i=arr.findIndex(z=>z.s===s);if(i>=0)arr.splice(i,1)});render()}
-  else if(b.id==='resetDay'){delete st.scen[st.day];delete st.plans[st.day];ui.open=null;save();render()}
-  else if(b.id==='resetAll'){if(confirm('把同行成員、四天的狀況與所有修改全部恢復預設？')){st={day:st.day,scen:{},members:[],plans:{}};ui.open=null;save();render()}}
+  else if(b.id==='tripClear'){st.trip='';save();render()}
+  else if(b.id==='timeReset'){delete st.times[st.day];save();render()}
+  else if(b.id==='resetDay'){delete st.scen[st.day];delete st.plans[st.day];delete st.times[st.day];ui.open=null;save();render()}
+  else if(b.id==='resetAll'){if(confirm('把出發日期、同行成員、四天的時間、狀況與所有修改全部恢復預設？')){st={day:st.day,scen:{},members:[],plans:{},trip:'',times:{}};ui.open=null;save();render()}}
 });
 document.addEventListener('change',e=>{const i=e.target;
   if(i.dataset.mem){st.members=MEM.map(m=>m[0]).filter(k=>k===i.dataset.mem?i.checked:has(k));save();render();return}
+  if(i.id==='tripDate'){st.trip=parseDate(i.value)?i.value:'';save();render();return}
+  if(i.dataset.time){if(isTime(i.value))setTime(i.dataset.time,i.value);render();return}
   if(!i.matches('input[data-k]'))return;
   if(i.value.trim()!==''&&Number.isFinite(Number(i.value)))setDwell(i.dataset.k,i.value);
   // 晚 0.3 秒再重畫：若這時正好點了別的按鈕，交給那顆按鈕重畫，避免點擊被吃掉
   pendingRender=true;setTimeout(()=>{if(pendingRender)render()},300)});
 let pendingRender=false;
+document.getElementById('tset').addEventListener('focusout',()=>setTimeout(()=>{if(!document.getElementById('tset').contains(document.activeElement))render()},0));
 render();
 </script>
 </body>
