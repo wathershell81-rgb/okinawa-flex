@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>沖繩行程彈性切換器</title>
+<style>
+:root{--ink:#1d2a36;--ink2:#566370;--line:#dfe5ea;--bg:#f6f8fa;--blue:#0f5c8c;--sky:#e6f1f8;--red:#b3261e;--redbg:#fdecea;--green:#1e6b3a;--greenbg:#e7f4ec;--amber:#8a5a00;--amberbg:#fff4dc}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:var(--bg);font-size:17px;line-height:1.55;overflow-wrap:anywhere}
+.wrap{max-width:720px;margin:0 auto;padding:16px 14px 40px}
+h1{font-size:23px;margin:4px 0 2px;color:var(--blue)}
+.sub{color:var(--ink2);font-size:14px;margin:0 0 14px}
+.days{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.days button{min-height:52px;border:1px solid var(--line);background:#fff;border-radius:10px;font:inherit;font-size:15px;color:var(--ink2);cursor:pointer;padding:4px}
+.days button b{display:block;font-size:18px;color:var(--ink)}
+.days button[aria-pressed=true]{border:2px solid var(--blue);background:var(--sky);color:var(--blue)}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h2{font-size:19px;margin:0 0 4px}
+.lbl{font-size:14px;color:var(--ink2);margin:0 0 8px}
+.scen{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.scen button{min-height:52px;font:inherit;font-size:17px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;color:var(--ink)}
+.scen button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700}
+.note{margin:10px 0 0;padding:10px 12px;border-radius:8px;background:var(--amberbg);color:var(--amber);font-size:15px}
+.status{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;font-size:15px}
+.status div span{display:block;color:var(--ink2);font-size:13px}
+.status div b{font-size:20px}
+.verdict{grid-column:1/-1;padding:10px 12px;border-radius:8px;font-weight:700;font-size:17px}
+.verdict.ok{background:var(--greenbg);color:var(--green)}
+.verdict.bad{background:var(--redbg);color:var(--red)}
+ol.tl{list-style:none;margin:0;padding:0}
+.drive{margin:0 0 0 62px;padding:6px 10px;border-left:3px dotted #9fb3c2;color:var(--ink2);font-size:14px}
+.drive .rest{color:var(--amber);font-weight:600}
+.stop{display:grid;grid-template-columns:54px minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.stop:first-child{border-top:0}
+.time{font-weight:700;font-size:18px;color:var(--blue);padding-top:2px}
+.name{font-weight:700;font-size:17px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:99px;margin-left:6px;vertical-align:2px}
+.tag.lock{background:var(--sky);color:var(--blue)}
+.tag.swap{background:var(--amberbg);color:var(--amber)}
+.tag.cut{background:var(--redbg);color:var(--red)}
+.meta{font-size:14px;color:var(--ink2)}
+.stop.cut .name,.stop.cut .meta{text-decoration:line-through;color:#98a3ad}
+.stop.cut .time{color:#98a3ad}
+.dwell{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+.dwell button{min-width:48px;min-height:44px;font:inherit;font-size:16px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer}
+.dwell input{width:76px;min-height:44px;font:inherit;font-size:17px;text-align:center;border:1px solid #b9c5cf;border-radius:8px}
+.dwell .u{font-size:14px;color:var(--ink2)}
+.changed{font-size:13px;color:var(--amber);font-weight:600}
+.reset{display:flex;gap:8px;flex-wrap:wrap}
+.reset button{flex:1 1 140px;min-height:48px;font:inherit;font-size:16px;border:1px solid var(--line);background:#fff;border-radius:10px;cursor:pointer;color:var(--ink)}
+.foot{font-size:13px;color:var(--ink2);margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>沖繩行程彈性切換器</h1>
+  <p class="sub">同行有長輩與孕婦的自駕四日（示範資料）。遇到晚起、下雨、有人累了，選一下就知道今天要砍哪裡、幾點出門、來不來得及。開車時間一律以理論 × 1.5 計算。</p>
+
+  <nav class="days" id="days" aria-label="選擇日期"></nav>
+
+  <section class="card">
+    <h2 id="dayTitle"></h2>
+    <p class="lbl">今天的狀況（選一個）</p>
+    <div class="scen" id="scen" role="group" aria-label="今天的狀況"></div>
+    <p class="note" id="scenNote" hidden></p>
+  </section>
+
+  <section class="card" aria-live="polite">
+    <div class="status" id="status"></div>
+  </section>
+
+  <section class="card">
+    <p class="lbl">時間軸（停留時間可以改，後面會自動順延）</p>
+    <ol class="tl" id="tl"></ol>
+  </section>
+
+  <section class="card">
+    <div class="reset">
+      <button type="button" id="resetDay">重設這一天</button>
+      <button type="button" id="resetAll">全部重設</button>
+    </div>
+    <p class="foot">選擇與修改只存在這支手機的瀏覽器，不會上傳。資料為示範用假資料，出發前請換成自己查證過的時間。</p>
+  </section>
+</div>
+
+<script>
+// ---- 示範資料：drive 為理論開車分鐘（從上一個「保留的點」開過來），dwell 為預設停留分鐘 ----
+// late/rain/tired：'cut' 砍掉；rain 也可給 alt 替代點；bypass：此點被砍時，上一點直開到下一點的理論分鐘
+const DAYS=[
+ {id:'d1',tab:'3/8',wd:'一',title:'3/8（一）抵達、瀨長島、萬座毛',start:'11:30',deadline:'18:35',deadlineLabel:'日落前到飯店',
+  notes:{late:'晚起或取車排太久：萬座毛移到 3/10 退房後順路去。',rain:'下雨或風大：萬座毛斷崖濕滑，直接放掉。',tired:'有人累了：瀨長島吃完直接開去飯店，長程車中途休息 15 分。'},
+  stops:[
+   {id:'s1',name:'租車營業所取車',meta:'接駁車到營業所、辦手續',drive:0,dwell:45,lock:true},
+   {id:'s2',name:'瀨長島 Umikaji Terrace 午餐',meta:'機場旁的海邊商店街，有座位',drive:13,dwell:90},
+   {id:'s3',name:'萬座毛',meta:'珊瑚礁斷崖，平坦步道一圈 20 分',drive:70,dwell:45,late:'cut',rain:'cut',tired:'cut',bypass:75},
+   {id:'s4',name:'恩納村飯店入住',meta:'晚餐在飯店',drive:10,dwell:0,lock:true}
+  ]},
+ {id:'d2',tab:'3/9',wd:'二',title:'3/9（二）美麗海水族館、古宇利島',start:'08:45',deadline:'18:35',deadlineLabel:'日落前回到飯店',
+  lateOrder:['s1','s3','s2','s4','s5'],
+  notes:{late:'晚起：到水族館先吃午餐再參觀，古宇利海洋塔放掉，直接回飯店。',rain:'下雨：水族館是室內照去；古宇利海洋塔改去名護鳳梨園（園內坐車）。',tired:'有人累了：吃完午餐就回飯店，長程車中途休息 15 分。'},
+  stops:[
+   {id:'s1',name:'恩納村飯店出發',meta:'先上廁所',drive:0,dwell:0,lock:true},
+   {id:'s2',name:'沖繩美麗海水族館',meta:'全室內、有電梯；P7 停車場可借輪椅',drive:65,dwell:140,lateDrive:0},
+   {id:'s3',name:'午餐',meta:'水族館內咖啡廳或園內餐廳',drive:0,dwell:50,lateDrive:65},
+   {id:'s4',name:'古宇利海洋塔',meta:'坐自動導覽車上觀景塔，不用爬',drive:25,dwell:75,late:'cut',tired:'cut',bypass:65,
+    alt:{name:'名護鳳梨園',meta:'雨天替代：園內坐自動駕駛車，多為室內',drive:30,dwell:60}},
+   {id:'s5',name:'回恩納村飯店',meta:'晚餐外帶或飯店內',drive:60,dwell:0,lock:true}
+  ]},
+ {id:'d3',tab:'3/10',wd:'三',title:'3/10（三）回血日、北谷、縣立博物館',start:'11:00',deadline:'18:30',deadlineLabel:'天黑前到那霸飯店',
+  notes:{late:'晚起：美國村放掉，直接去博物館（17:30 最後入館）。',rain:'下雨：美國村改去室內大型商場，博物館照去。',tired:'有人累了：博物館放掉，逛完美國村直接入住。'},
+  stops:[
+   {id:'s1',name:'恩納村飯店退房',meta:'早上睡飽、泡泳池',drive:0,dwell:0,lock:true},
+   {id:'s2',name:'北谷 美濱美國村',meta:'平坦海邊購物區，含午餐',drive:40,dwell:120,late:'cut',bypass:55,
+    alt:{name:'永旺夢樂城沖繩來客夢',meta:'雨天替代：室內大型商場，含午餐',drive:35,dwell:120}},
+   {id:'s3',name:'沖繩縣立博物館・美術館',meta:'全室內、有座椅；週一休館',drive:30,dwell:100,tired:'cut',bypass:30},
+   {id:'s4',name:'那霸新都心飯店入住',meta:'晚餐在附近商場',drive:5,dwell:0,lock:true}
+  ]},
+ {id:'d4',tab:'3/11',wd:'四',title:'3/11（四）首里城、還車、回程',start:'08:15',deadline:'15:30',deadlineLabel:'15:30 前還車',
+  notes:{late:'晚起：首里城正殿是 09:30 預約時段，晚起會錯過，先上預約網站改時段；採買放掉。',rain:'下雨：首里城照去，外圍石階濕滑要走慢。',tired:'有人累了：採買放掉，吃完午餐直接還車。'},
+  stops:[
+   {id:'s1',name:'那霸飯店退房',meta:'行李放車上',drive:0,dwell:0,lock:true},
+   {id:'s2',name:'首里城公園（正殿預約 09:30）',meta:'上坡與石階，慢慢走',drive:15,dwell:120,lock:true},
+   {id:'s3',name:'午餐：沖繩麵',meta:'首里周邊、可停車的店',drive:5,dwell:60},
+   {id:'s4',name:'機場附近最後採買',meta:'室內 outlet／超市',drive:25,dwell:75,late:'cut',tired:'cut',bypass:25},
+   {id:'s5',name:'加油、還車',meta:'之後坐接駁車到機場',drive:5,dwell:30,lock:true}
+  ]}
+];
+const SCEN=[['normal','正常'],['late','晚起 2 小時'],['rain','下雨'],['tired','有人累了']];
+const KEY='okinawa-flex-v1';
+const MAXD=600;
+
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')return{day:DAYS.some(d=>d.id===s.day)?s.day:'d1',scen:s.scen&&typeof s.scen==='object'?s.scen:{},dwell:s.dwell&&typeof s.dwell==='object'?s.dwell:{}}}catch(e){}return{day:'d1',scen:{},dwell:{}}}
+let st=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+
+const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const fmt=m=>{m=Math.round(m);const h=Math.floor(m/60),mm=m%60;return (h>=24?'隔天 '+String(h-24).padStart(2,'0'):String(h).padStart(2,'0'))+':'+String(mm).padStart(2,'0')};
+const real=x=>Math.round(x*1.5);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function clampDwell(v,def){const n=Math.round(Number(v));if(!Number.isFinite(n))return def;return Math.min(MAXD,Math.max(0,n))}
+function dwellOf(d,s,key){const k=d.id+':'+key;return st.dwell[k]!==undefined?clampDwell(st.dwell[k],s.dwell):s.dwell}
+
+function plan(d){
+  const sc=st.scen[d.id]||'normal';
+  let t=toMin(d.start)+(sc==='late'?120:0), pendingBypass=null, driveTotal=0;
+  const out=[];
+  const list=sc==='late'&&d.lateOrder?d.lateOrder.map(id=>d.stops.find(x=>x.id===id)):d.stops;
+  list.forEach((s,i)=>{
+    let cur=s, swapped=false;
+    if(sc==='rain'&&s.alt){cur=Object.assign({},s.alt,{id:s.id+'-alt'});swapped=true}
+    const cut=!swapped&&s[sc]==='cut';
+    if(cut){out.push({s,cut:true});if(pendingBypass===null)pendingBypass=s.bypass;return}
+    const byp=pendingBypass!==null;let theo=byp?pendingBypass:(sc==='late'&&cur.lateDrive!==undefined?cur.lateDrive:cur.drive); pendingBypass=null;
+    let rest=0;
+    if(theo>0){const r=real(theo);if(sc==='tired'&&r>60)rest=15;t+=r+rest;driveTotal+=r;out.push({drive:true,theo,real:r,rest,bypassed:byp})}
+    const dw=dwellOf(d,cur,cur.id);
+    out.push({s:cur,orig:s,swapped,arrive:t,dwell:dw,key:cur.id,changed:dw!==cur.dwell});
+    t+=dw;
+  });
+  const last=[...out].reverse().find(x=>x.s&&!x.cut);
+  return {sc,out,depart:toMin(d.start)+(sc==='late'?120:0),arriveLast:last?last.arrive:t,driveTotal};
+}
+
+function render(){
+  const d=DAYS.find(x=>x.id===st.day)||DAYS[0];
+  document.getElementById('days').innerHTML=DAYS.map(x=>`<button type="button" data-day="${x.id}" aria-pressed="${x.id===d.id}"><b>${x.tab}</b>週${x.wd}</button>`).join('');
+  document.getElementById('dayTitle').textContent=d.title;
+  const p=plan(d);
+  document.getElementById('scen').innerHTML=SCEN.map(([k,v])=>`<button type="button" data-scen="${k}" aria-pressed="${k===p.sc}">${v}</button>`).join('');
+  const note=document.getElementById('scenNote');
+  if(p.sc!=='normal'&&d.notes[p.sc]){note.hidden=false;note.textContent=d.notes[p.sc]}else note.hidden=true;
+  const dl=toMin(d.deadline), over=p.arriveLast-dl;
+  document.getElementById('status').innerHTML=
+    `<div><span>出門時間</span><b>${fmt(p.depart)}</b></div>`+
+    `<div><span>今天開車合計（實際）</span><b>${p.driveTotal} 分</b></div>`+
+    `<div><span>預計到達最後一站</span><b>${fmt(p.arriveLast)}</b></div>`+
+    `<div><span>今天的底線</span><b>${d.deadline}</b> <span>${esc(d.deadlineLabel)}</span></div>`+
+    (over>0?`<p class="verdict bad" id="verdict">超過底線 ${over} 分：${esc(d.deadlineLabel)}，請縮短某一站的停留，或改選「有人累了」少去一站</p>`
+           :`<p class="verdict ok" id="verdict">來得及：比底線早 ${-over} 分</p>`);
+  document.getElementById('tl').innerHTML=p.out.map(x=>{
+    if(x.drive)return `<li class="drive">開車 理論 ${x.theo} 分／實際 ${x.real} 分${x.bypassed?'（直接開過去）':''}${x.rest?` <span class="rest">＋中途休息 ${x.rest} 分</span>`:''}</li>`;
+    if(x.cut)return `<li class="stop cut"><div class="time">—</div><div><div class="name">${esc(x.s.name)}<span class="tag cut">本日砍掉</span></div><div class="meta">${esc(x.s.meta)}</div></div></li>`;
+    const tags=(x.orig.lock?'<span class="tag lock">固定</span>':'')+(x.swapped?`<span class="tag swap">雨天改去</span>`:'');
+    const ctl=x.dwell>0||!x.orig.lock?`<div class="dwell"><span class="u">停留</span><button type="button" data-step="-15" data-k="${x.key}" aria-label="少 15 分">−15</button><input type="number" inputmode="numeric" min="0" max="${MAXD}" step="5" value="${x.dwell}" data-k="${x.key}" aria-label="${esc(x.s.name)} 停留分鐘"><span class="u">分</span><button type="button" data-step="15" data-k="${x.key}" aria-label="多 15 分">＋15</button>${x.changed?`<span class="changed">已改（原 ${x.s.dwell} 分）</span>`:''}</div>`:'';
+    return `<li class="stop"><div class="time">${fmt(x.arrive)}</div><div><div class="name">${esc(x.s.name)}${tags}</div><div class="meta">${esc(x.s.meta)}</div>${ctl}</div></li>`;
+  }).join('');
+}
+
+function setDwell(k,v){const d=DAYS.find(x=>x.id===st.day);const p=plan(d);const it=p.out.find(x=>x.key===k);if(!it)return;st.dwell[d.id+':'+k]=clampDwell(v,it.s.dwell);if(st.dwell[d.id+':'+k]===it.s.dwell)delete st.dwell[d.id+':'+k];save();render()}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.day){st.day=b.dataset.day;save();render();window.scrollTo(0,0)}
+  else if(b.dataset.scen){st.scen[st.day]=b.dataset.scen;save();render()}
+  else if(b.dataset.step){const inp=document.querySelector(`input[data-k="${b.dataset.k}"]`);setDwell(b.dataset.k,clampDwell(inp.value,0)+Number(b.dataset.step))}
+  else if(b.id==='resetDay'){delete st.scen[st.day];Object.keys(st.dwell).forEach(k=>{if(k.startsWith(st.day+':'))delete st.dwell[k]});save();render()}
+  else if(b.id==='resetAll'){if(confirm('把四天的狀況與停留時間全部恢復預設？')){st={day:st.day,scen:{},dwell:{}};save();render()}}
+});
+document.addEventListener('change',e=>{const i=e.target;if(!i.matches('input[data-k]'))return;if(i.value.trim()===''||!Number.isFinite(Number(i.value))){render();return}setDwell(i.dataset.k,i.value)});
+render();
+</script>
+</body>
+</html>
